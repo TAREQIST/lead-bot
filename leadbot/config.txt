@@ -1,0 +1,24 @@
+# =========================================================
+# Lead Generation Bot - Configuration
+# =========================================================
+# Lines starting with # are comments and are ignored.
+# Edit the values below, then run: python leadbot.py
+
+# Comma-separated list of regions/cities to search
+regions = Istanbul, Riyadh, Baghdad, New York, Los Angeles, Ankara
+
+# Comma-separated list of business types / keywords to search for
+keywords = restaurant, dentist, pharmacy, clinic, store, cafe, hotel, auto repair
+
+# Optional: Google Places API key.
+# If set, the bot uses the Google Places API (geocoding + text search + place
+# details) instead of web scraping. Leave blank to use web scraping.
+google_api_key =
+
+# Optional: Telegram bot token (from @BotFather).
+# If both telegram_bot_token and telegram_chat_id are set, a summary message
+# is sent to Telegram after each run.
+telegram_bot_token =
+
+# Optional: Telegram chat ID to send the summary message to.
+telegram_chat_id =
