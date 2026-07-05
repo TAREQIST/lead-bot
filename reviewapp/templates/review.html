@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ client.name }} - How was your visit?</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>:root { --brand-color: {{ client.brand_color }}; }</style>
+</head>
+<body>
+  <div class="card">
+    <h1>{{ client.name }}</h1>
+    <p id="prompt">How was your experience with us?</p>
+
+    <div id="stars" class="stars" role="radiogroup" aria-label="Star rating">
+      {% for i in range(1, 6) %}
+      <button type="button" class="star" data-value="{{ i }}" aria-label="{{ i }} star">&#9733;</button>
+      {% endfor %}
+    </div>
+
+    <div id="thanks-high" class="hidden">
+      <p>Thanks! Redirecting you to leave a Google review...</p>
+    </div>
+
+    <div id="feedback-form" class="hidden">
+      <p>Sorry to hear that. What went wrong?</p>
+      <textarea id="comment" rows="4" placeholder="Tell us more (optional)"></textarea>
+      <button type="button" id="submit-feedback">Send feedback</button>
+    </div>
+
+    <div id="thanks-low" class="hidden">
+      <p>Thanks for letting us know - we'll follow up.</p>
+    </div>
+  </div>
+
+  <script>
+    const stars = document.querySelectorAll('#stars .star');
+    const promptEl = document.getElementById('prompt');
+    const starsEl = document.getElementById('stars');
+    const thanksHigh = document.getElementById('thanks-high');
+    const feedbackForm = document.getElementById('feedback-form');
+    const thanksLow = document.getElementById('thanks-low');
+    const submitFeedbackBtn = document.getElementById('submit-feedback');
+
+    let selectedRating = null;
+
+    function highlightStars(value) {
+      stars.forEach(star => {
+        star.classList.toggle('selected', Number(star.dataset.value) <= value);
+      });
+    }
+
+    stars.forEach(star => {
+      star.addEventListener('mouseenter', () => highlightStars(Number(star.dataset.value)));
+      star.addEventListener('mouseleave', () => highlightStars(selectedRating || 0));
+
+      star.addEventListener('click', async () => {
+        selectedRating = Number(star.dataset.value);
+        highlightStars(selectedRating);
+
+        try {
+          const res = await fetch('/api/rate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ rating: selectedRating }),
+          });
+          const data = await res.json();
+
+          promptEl.classList.add('hidden');
+          starsEl.classList.add('hidden');
+
+          if (data.action === 'redirect') {
+            thanksHigh.classList.remove('hidden');
+            window.location.href = data.url;
+          } else {
+            feedbackForm.classList.remove('hidden');
+          }
+        } catch (err) {
+          console.error('Failed to submit rating', err);
+        }
+      });
+    });
+
+    submitFeedbackBtn.addEventListener('click', async () => {
+      const comment = document.getElementById('comment').value;
+      try {
+        await fetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rating: selectedRating, comment }),
+        });
+      } catch (err) {
+        console.error('Failed to submit feedback', err);
+      } finally {
+        feedbackForm.classList.add('hidden');
+        thanksLow.classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
